@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Officers · LDVTS Supreme Secondary Learner Government</title>
+  <meta name="description" content="Meet the executives, grade-level representatives and committees of the LDVTS Supreme Secondary Learner Government, and read their duties and functions.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,700;0,800;0,900;1,500;1,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <noscript><style>#loader{display:none}</style></noscript>
+</head>
+
+<body data-page="officers">
+
+  <div id="loader" class="loader" role="status" aria-live="polite">
+    <span class="loader__ring" aria-hidden="true"></span>
+    <span class="loader__text">Loading</span>
+  </div>
+
+  <div id="site-header"></div>
+
+  <main id="main">
+
+    <section class="page-head">
+      <div class="container page-head__inner">
+        <h1 class="page-title">Officers of the SSLG</h1>
+        <p class="page-lede">Meet the student leaders and dedicated committee members driving our initiatives forward.</p>
+      </div>
+    </section>
+
+    <section class="officers-page">
+      <div class="container officers-layout">
+
+        <!-- Sub-pages. js/officers.js builds the buttons (and counts) and switches the panels by #hash -->
+        <nav class="subnav" id="subnav" aria-label="Officers sections"></nav>
+
+        <div class="officers-main">
+
+          <section class="panel" data-panel="executives" aria-labelledby="t-exec">
+            <header class="panel__head">
+              <h2 class="panel__title" id="t-exec">Executives</h2>
+            </header>
+            <div class="pgrid" id="exec-grid"><div class="state" role="status"><span class="spinner" aria-hidden="true"></span>Loading…</div></div>
+          </section>
+
+          <section class="panel" data-panel="representatives" aria-labelledby="t-reps" hidden>
+            <header class="panel__head">
+              <h2 class="panel__title" id="t-reps">Representatives</h2>
+            </header>
+            <div id="rep-groups"><div class="state" role="status"><span class="spinner" aria-hidden="true"></span>Loading…</div></div>
+          </section>
+
+          <section class="panel" data-panel="committees" aria-labelledby="t-comm" hidden>
+            <header class="panel__head">
+              <h2 class="panel__title" id="t-comm">Committees</h2>
+            </header>
+            <div class="committees" id="committee-grid"><div class="state" role="status"><span class="spinner" aria-hidden="true"></span>Loading…</div></div>
+          </section>
+
+          <section class="panel" data-panel="duties" aria-labelledby="t-duties" hidden>
+            <header class="panel__head">
+              <h2 class="panel__title" id="t-duties">Duties and Functions</h2>
+              <p class="panel__lede" id="duties-lede"></p>
+            </header>
+            <div class="duties-bar">
+              <p class="duties-note" id="duties-note"></p>
+              <button type="button" class="btn btn--small" id="duties-toggle" aria-pressed="false">Expand all</button>
+            </div>
+            <div id="duties-list"></div>
+          </section>
+
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="js/main.js"></script>
+  <script src="js/duties-data.js"></script>
+  <script src="js/officers.js"></script>
+</body>
+</html>
