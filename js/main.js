@@ -227,6 +227,9 @@
     shot: () => svgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 456 230" preserveAspectRatio="xMidYMid slice"><rect width="456" height="230" fill="#808080"/><g fill="none" stroke="#cfcfcf" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><rect x="188" y="78" width="80" height="62" rx="6"/><circle cx="212" cy="98" r="7"/><path d="M192 136l24-24 18 16 12-10 20 18"/></g></svg>'),
   };
 
+  /** Should an empty tab show sample content? (always in ?demo=1; CONFIG `placeholders` = off disables it) */
+  const useSamples = (cfg) => DEMO || String(cfg.get('placeholders', 'auto')).toLowerCase() !== 'off';
+
   /** Friendly loading / error / empty messages inside a container. */
   const state = {
     loading(el) {
@@ -400,11 +403,11 @@
   const loader = {
     el: null,
     hide() {
+      document.body.classList.remove('is-loading'); // legacy class: make sure it can never stay
       const el = this.el || qs('#loader');
       if (!el || el.dataset.done) return;
       el.dataset.done = '1';
       el.classList.add('is-hidden');
-      document.body.classList.remove('is-loading');
       setTimeout(() => el.remove(), 500);
     },
   };
@@ -413,16 +416,19 @@
      Boot
      ------------------------------------------------------------------ */
   function boot() {
-    document.body.classList.add('is-loading');
     initChrome();
     // Safety net: never leave visitors staring at the circle.
     setTimeout(() => loader.hide(), SETTINGS.TIMEOUT_MS + 3000);
   }
+  // Safety: a page restored from the back/forward cache must never keep a stale scroll lock.
+  window.addEventListener('pageshow', () => {
+    if (!document.querySelector('dialog[open]')) document.body.classList.remove('is-modal', 'is-loading');
+  });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 
   window.SSLG = {
-    SETTINGS, NAV, DEMO, placeholder, fetchSheet, getConfig, loader, state,
+    SETTINGS, NAV, DEMO, placeholder, useSamples, fetchSheet, getConfig, loader, state,
     qs, qsa, esc, safeUrl, imageUrl, driveId, parseDate, formatDate, truthy, pick, isPublished,
   };
 })();
