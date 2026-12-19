@@ -222,15 +222,16 @@ a { color: inherit; text-decoration: none; }
 /* Elected officials */
 .officials { display: grid; gap: .9rem; }
 .officials__side { display: grid; gap: .9rem; }
-.ocard { display: flex; align-items: stretch; background: var(--mist); overflow: hidden; min-height: 6.4rem; }
+.ocard { container-type: inline-size; display: flex; align-items: stretch; background: var(--mist); overflow: hidden; min-height: 6.4rem; }
 .ocard__photo { flex: 0 0 34%; display: grid; place-items: center; background: linear-gradient(135deg, #2f8fe8, #1a56c4); color: var(--white); font-size: 1.6rem; overflow: hidden; }
 .ocard__photo img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .ocard__info { display: grid; align-content: center; gap: .15rem; padding: .8rem 1rem; min-width: 0; }
 .ocard__role { font-size: .62rem; font-weight: 800; text-transform: uppercase; color: var(--ink); }
-.ocard__name { font-size: clamp(1.1rem, 4.8vw, 1.5rem); font-weight: 900; text-transform: uppercase; line-height: .98; color: var(--ink); overflow-wrap: anywhere; }
+/* Name size is taken from the card's own width (cqw), so long names still fit; fallback line first for old browsers */
+.ocard__name { font-size: clamp(1rem, 4vw, 1.3rem); font-size: clamp(1rem, 5.4cqw, 1.3rem); font-weight: 900; text-transform: uppercase; line-height: 1; color: var(--ink); overflow-wrap: break-word; hyphens: auto; text-wrap: balance; }
 .ocard--big { min-height: 11rem; }
 .ocard--big .ocard__photo { flex-basis: 40%; }
-.ocard--big .ocard__name { font-size: clamp(1.4rem, 6vw, 2rem); }
+.ocard--big .ocard__name { font-size: clamp(1.2rem, 5vw, 1.6rem); font-size: clamp(1.15rem, 4.8cqw, 1.65rem); }
 
 /* SSLG in Action */
 .section--action { overflow: hidden; padding-bottom: clamp(2.2rem, 5vw, 3.6rem); }
@@ -285,11 +286,11 @@ a { color: inherit; text-decoration: none; }
   .ocard--wide { grid-column: 1 / -1; }
   .ocard--wide .ocard__photo { flex-basis: 22%; }
   .ocard--small .ocard__photo { flex-basis: 28%; }
-  .ocard--small .ocard__name { font-size: clamp(.95rem, 1.7vw, 1.3rem); }
-  .ocard--wide .ocard__name { font-size: clamp(1.4rem, 2.6vw, 2rem); }
+  .ocard--small .ocard__name { font-size: clamp(.95rem, 1.5vw, 1.1rem); font-size: clamp(.95rem, 5cqw, 1.1rem); }
+  .ocard--wide .ocard__name { font-size: clamp(1.1rem, 2vw, 1.5rem); font-size: clamp(1.1rem, 3.4cqw, 1.5rem); }
   .ocard--big { min-height: 15rem; }
   .ocard--big .ocard__photo { flex-basis: 52%; }
-  .ocard--big .ocard__name { font-size: clamp(1.6rem, 2.9vw, 2.2rem); }
+  .ocard--big .ocard__name { font-size: clamp(1.15rem, 2vw, 1.65rem); font-size: clamp(1.15rem, 4.8cqw, 1.65rem); }
   .ocard__role { font-size: .66rem; }
 
   .marquee__set { gap: 1rem; padding-right: 1rem; }
@@ -506,11 +507,11 @@ mark { padding: 0 .1em; background: #cfe6ff; color: inherit; }
 .panel__lede { margin-top: .3rem; font-size: .9rem; font-weight: 500; color: #46526a; }
 
 .pgrid { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20.5rem), 1fr)); }
-.pcard { display: flex; min-height: 7.6rem; overflow: hidden; background: var(--mist); }
+.pcard { container-type: inline-size; display: flex; min-height: 7.6rem; overflow: hidden; background: var(--mist); }
 .pcard__photo { display: grid; place-items: center; flex: 0 0 6.2rem; overflow: hidden; background: linear-gradient(135deg, #2f8fe8, #1a56c4); color: var(--white); font-size: 1.5rem; font-weight: 900; }
 .pcard__photo img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .pcard__info { display: grid; align-content: center; gap: .45rem; min-width: 0; padding: .9rem 1rem; }
-.pcard__name { font-size: clamp(1.05rem, 4.4vw, 1.25rem); font-weight: 900; line-height: 1.05; color: var(--ink); overflow-wrap: anywhere; }
+.pcard__name { font-size: clamp(1rem, 4vw, 1.15rem); font-size: clamp(1rem, 5.2cqw, 1.2rem); font-weight: 900; line-height: 1.05; color: var(--ink); overflow-wrap: break-word; hyphens: auto; text-wrap: balance; }
 .pill { justify-self: start; padding: .2rem .65rem; border: 1px solid var(--blue); border-radius: 99px; background: #cfe0f8; color: var(--ink); font-size: .66rem; font-weight: 800; line-height: 1.3; }
 .pcard__loc { display: flex; align-items: flex-start; gap: .35rem; font-size: .72rem; line-height: 1.3; color: #3b4659; }
 .pcard__loc svg { flex: none; width: .9rem; height: .9rem; margin-top: .02rem; fill: none; stroke: var(--action); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
