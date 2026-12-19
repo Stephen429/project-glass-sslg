@@ -44,7 +44,7 @@ body {
   background: var(--white);
   line-height: 1.45;
 }
-body.is-loading { overflow: hidden; }
+/* The loading screen no longer locks scrolling: a lock that fails to release traps visitors. */
 h1, h2, h3, p, ul, figure { margin: 0; }
 ul { padding: 0; list-style: none; }
 img { display: block; max-width: 100%; }
@@ -469,8 +469,8 @@ mark { padding: 0 .1em; background: #cfe6ff; color: inherit; }
   .viewer { width: min(1040px, 94vw); height: min(90dvh, 920px); margin: auto; box-shadow: 0 30px 80px rgba(0, 10, 40, .5); }
   .viewer__act span { display: inline; }
 
-  .about-core__grid { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 2rem; align-items: start; }
-  .preamble { position: sticky; top: calc(var(--nav-h) + 1.5rem); padding: 1.8rem 1.7rem 2rem; }
+  .about-core__grid { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 2rem; align-items: stretch; }
+  .preamble { padding: 1.8rem 1.7rem 2rem; }
   .pillars { grid-template-columns: 1fr 1fr; gap: 1.4rem; }
   .pillar--values { grid-column: 1 / -1; }
   .values { grid-template-columns: repeat(4, 1fr); }
@@ -564,6 +564,33 @@ mark { padding: 0 .1em; background: #cfe6ff; color: inherit; }
   .subnav__link[aria-current="page"] { background: var(--action); }
   .subnav__n { margin-left: auto; }
   .panel { scroll-margin-top: 5rem; }
+}
+
+/* ---------- 7f. FEEDBACK PAGE ---------- */
+.fb { padding-block: 1.6rem clamp(2.5rem, 6vw, 4.4rem); }
+.fb__panel { display: grid; gap: 1.8rem; padding: clamp(1.4rem, 4vw, 3rem); background: var(--ink); color: var(--white); }
+.fb__title { margin-bottom: .9rem; font-size: clamp(1.6rem, 4.5vw, 2.2rem); font-weight: 900; line-height: 1.05; }
+.fb__text { max-width: 36rem; font-size: .95rem; line-height: 1.7; color: #d3def2; }
+.fb__cta { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.1rem; margin-top: 1.5rem; }
+.btn--lg { display: inline-flex; align-items: center; gap: .6rem; padding: .9rem 1.4rem; background: var(--sky); font-size: 1rem; }
+.btn--lg:hover { background: var(--white); color: var(--ink); }
+.btn--lg svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.fb__hint { font-size: .75rem; color: #b9c9e6; }
+.fb__steps { display: grid; gap: .6rem; align-content: center; }
+.fb__steps li { display: flex; align-items: center; gap: .9rem; padding: .6rem .9rem .6rem .6rem; background: rgba(255, 255, 255, .07); font-size: .95rem; font-weight: 700; }
+.fb__steps b { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; background: var(--sky); font-size: 1.2rem; font-weight: 900; }
+
+.fb-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin-top: 1.4rem; }
+.kind { padding: 1.3rem; background: #eef1f6; box-shadow: inset 0 3px 0 var(--ink); }
+.kind__icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; margin-bottom: .9rem; background: var(--white); color: var(--blue); }
+.kind__icon svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.kind h3 { margin-bottom: .35rem; font-size: 1.1rem; font-weight: 900; color: var(--ink); }
+.kind p { font-size: .88rem; line-height: 1.55; color: #36425a; }
+.fb-alt { margin-top: 1.4rem; }
+.fb__section-title { margin-top: 2rem; }
+
+@media (min-width: 900px) {
+  .fb__panel { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 3rem; align-items: center; }
 }
 
 /* ---------- 8. Reduced motion ---------- */
