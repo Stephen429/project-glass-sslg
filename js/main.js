@@ -42,6 +42,9 @@
   };
 
   // Navigation. Add, remove or rename pages here only.
+  // Pages inside a sub-folder declare where the site root is, e.g. <body data-root="../">
+  const ROOT = (document.body && document.body.dataset.root) || '';
+
   const NAV = [
     { id: 'home', label: 'Home', href: 'index.html' },
     { id: 'officers', label: 'Officers', href: 'officers.html' },
@@ -184,7 +187,10 @@
   /** Turns a Drive share link into a direct image URL (file must be shared "Anyone with the link"). */
   function imageUrl(u) {
     const id = driveId(u);
-    return id ? 'https://lh3.googleusercontent.com/d/' + id : safeUrl(u);
+    if (id) return 'https://lh3.googleusercontent.com/d/' + id;
+    u = safeUrl(u);
+    // site-relative paths from the sheet (e.g. assets/photo.jpg) work from sub-folders too
+    return u && !/^([a-z][a-z0-9+.-]*:|\/)/i.test(u) ? ROOT + u : u;
   }
 
   /** Parses "1/15/2027", "2027-01-15", "January 15, 2027" ... or returns null. */
@@ -253,15 +259,15 @@
   function buildHeader(page) {
     const links = NAV.map(
       (n) =>
-        '<li><a class="nav__link' + (n.id === page ? ' is-active' : '') + '" href="' + n.href + '"' +
+        '<li><a class="nav__link' + (n.id === page ? ' is-active' : '') + '" href="' + ROOT + n.href + '"' +
         (n.id === page ? ' aria-current="page"' : '') + '>' + esc(n.label) + '</a></li>'
     ).join('');
 
     return (
       '<a class="skip-link" href="#main">Skip to content</a>' +
       '<div class="brand-bar"><div class="brand-bar__inner">' +
-        '<a class="brand" href="index.html" aria-label="LDVTS Supreme Secondary Learner Government, home">' +
-          '<img class="brand__logo" src="assets/logo-sslg.png" alt="" onerror="this.remove()">' +
+        '<a class="brand" href="' + ROOT + 'index.html" aria-label="LDVTS Supreme Secondary Learner Government, home">' +
+          '<img class="brand__logo" src="' + ROOT + 'assets/logo-sslg.png" alt="" onerror="this.remove()">' +
           '<span class="brand__text">' +
             '<span class="brand__school">Lydia D. Villangca Trade School</span>' +
             '<span class="brand__name">Supreme Secondary Learner Government</span>' +
@@ -428,7 +434,7 @@
   else boot();
 
   window.SSLG = {
-    SETTINGS, NAV, DEMO, placeholder, useSamples, fetchSheet, getConfig, loader, state,
+    SETTINGS, NAV, ROOT, DEMO, placeholder, useSamples, fetchSheet, getConfig, loader, state,
     qs, qsa, esc, safeUrl, imageUrl, driveId, parseDate, formatDate, truthy, pick, isPublished,
   };
 })();

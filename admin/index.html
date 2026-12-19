@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>News Publisher · Project GLASS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,700;0,800;0,900;1,500;1,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/main.css">
+</head>
+
+<body data-page="admin" data-root="../">
+
+  <div id="site-header"></div>
+
+  <main id="main">
+
+    <!-- ============ Sign-in ============ -->
+    <section class="gate" id="gate" aria-labelledby="gate-title">
+      <div class="gate__card">
+        <span class="gate__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+        <h1 class="gate__title" id="gate-title">news publisher</h1>
+        <p class="gate__text">Enter the passcode to write and publish updates for the SSLG website.</p>
+        <form id="gate-form" novalidate>
+          <div class="form-field">
+            <label for="passcode">Passcode</label>
+            <input class="input" id="passcode" name="passcode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+          </div>
+          <button class="btn btn--lg gate__btn" id="gate-btn" type="submit">Unlock</button>
+          <p class="form-error" id="gate-msg" role="alert" aria-live="assertive"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============ Editor (revealed only after the server confirms the passcode) ============ -->
+    <section class="studio" id="studio" hidden>
+      <div class="container">
+
+        <div class="studio__top">
+          <div>
+            <h1 class="page-title studio__title">news publisher</h1>
+            <p class="page-lede">Write an update, preview it exactly as readers will see it, then publish.</p>
+          </div>
+          <div class="studio__actions">
+            <span class="chip" id="draft-state" aria-live="polite">Draft not saved yet</span>
+            <button class="btn-ghost" id="new-btn" type="button">New article</button>
+            <button class="btn-ghost" id="lock-btn" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Lock
+            </button>
+          </div>
+        </div>
+
+        <div id="banner" aria-live="polite"></div>
+
+        <!-- 1 · Details -->
+        <div class="block">
+          <h2 class="block__title"><span class="block__n">1</span>Article details</h2>
+          <div class="details">
+            <div class="form-field">
+              <label for="f-date">Date</label>
+              <input class="input" id="f-date" type="date" required>
+            </div>
+            <div class="form-field details__title">
+              <label for="f-title">Headline</label>
+              <input class="input" id="f-title" type="text" maxlength="160" placeholder="What is the update about?" autocomplete="off" required>
+            </div>
+            <div class="form-field details__wide">
+              <label for="f-body">Summary <span class="form-count" id="body-count">0</span></label>
+              <textarea class="input textarea" id="f-body" rows="3" maxlength="400" placeholder="One or two sentences. Shown on the news card on the home page and under the headline." required></textarea>
+            </div>
+            <div class="form-field details__wide">
+              <label for="f-link">Link <span class="form-opt">optional</span></label>
+              <input class="input" id="f-link" type="text" placeholder="assets/news/newsC.html" autocomplete="off" spellcheck="false">
+              <p class="form-hint">Leave blank to create a new article. The next file name is chosen automatically. Enter an existing file path to replace that article.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2 · Article -->
+        <div class="block">
+          <h2 class="block__title"><span class="block__n">2</span>Article</h2>
+
+          <div class="editor" id="editor">
+            <div class="editor__bar">
+              <div class="tb" id="toolbar" role="toolbar" aria-label="Formatting"></div>
+              <div class="seg" id="view-seg" role="group" aria-label="Editor view">
+                <button type="button" data-view="write" aria-pressed="true">Write</button>
+                <button type="button" data-view="split" class="seg__split" aria-pressed="false">Split</button>
+                <button type="button" data-view="preview" aria-pressed="false">Preview</button>
+              </div>
+            </div>
+
+            <div class="workspace" id="workspace" data-view="write">
+              <div class="pane pane--write" id="write-pane">
+                <textarea id="md" class="md" spellcheck="true" aria-label="Article text in Markdown" placeholder="Write your article here. Select text and use the toolbar, or type Markdown:&#10;&#10;## A heading&#10;Some **bold** and _italic_ text.&#10;&#10;- a list&#10;- of points"></textarea>
+                <p class="pane__drop" aria-hidden="true">Drop images to add them</p>
+              </div>
+              <div class="pane pane--preview" id="preview-pane" data-device="desktop">
+                <div class="pane__bar">
+                  <span class="pane__label">Live preview</span>
+                  <div class="seg seg--small" id="device-seg" role="group" aria-label="Preview size">
+                    <button type="button" data-device="desktop" aria-pressed="true">Desktop</button>
+                    <button type="button" data-device="phone" aria-pressed="false">Phone</button>
+                  </div>
+                </div>
+                <div class="pframe-wrap">
+                  <iframe class="pframe" id="preview-frame" title="Article preview"></iframe>
+                  <p class="pframe-note" id="preview-note" hidden></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Images -->
+            <div class="tray" id="tray">
+              <div class="tray__head">
+                <h3 class="tray__title">Images <span class="form-count" id="img-count">0</span></h3>
+                <label class="btn-ghost tray__add">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg>Add images
+                  <input type="file" id="img-input" accept="image/*" multiple hidden>
+                </label>
+              </div>
+              <div class="tray__drop" id="dropzone">
+                <p>Drag images here, paste them into the article, or use <strong>Add images</strong>. Large photos are resized automatically.</p>
+              </div>
+              <ul class="thumbs" id="img-list"></ul>
+              <p class="form-hint">The text inside the brackets <code>![ ]</code> becomes the image caption.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 · Publish -->
+        <div class="block block--publish">
+          <h2 class="block__title"><span class="block__n">3</span>Publish</h2>
+          <div class="publish">
+            <ul class="checks" id="checks" aria-label="Before publishing"></ul>
+            <button class="btn btn--lg publish__btn" id="publish-btn" type="button">
+              <span id="publish-label">Publish article</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- Link dialog -->
+  <dialog class="modal" id="link-dialog" aria-labelledby="link-title">
+    <form class="modal__box" id="link-form" method="dialog">
+      <h2 class="modal__title" id="link-title">Add a link</h2>
+      <div class="form-field">
+        <label for="link-text">Text to show</label>
+        <input class="input" id="link-text" type="text" autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label for="link-url">Web address</label>
+        <input class="input" id="link-url" type="text" inputmode="url" placeholder="https://" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="modal__act">
+        <button class="btn-ghost" type="button" id="link-cancel">Cancel</button>
+        <button class="btn" type="submit">Add link</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Confirm dialog -->
+  <dialog class="modal" id="confirm-dialog" aria-labelledby="confirm-title">
+    <div class="modal__box">
+      <h2 class="modal__title" id="confirm-title">Publish this article?</h2>
+      <div class="modal__text" id="confirm-text"></div>
+      <div class="modal__act">
+        <button class="btn-ghost" type="button" id="confirm-cancel">Cancel</button>
+        <button class="btn" type="button" id="confirm-ok">Publish now</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="site-footer"></div>
+
+  <script src="../js/main.js"></script>
+  <script src="../js/markdown.js"></script>
+  <script src="../js/admin.js"></script>
+</body>
+</html>
