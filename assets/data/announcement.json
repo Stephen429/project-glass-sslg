@@ -1,0 +1,10 @@
+{
+  "enabled": false,
+  "type": "Notice",
+  "title": "",
+  "message": "",
+  "buttonText": "",
+  "buttonLink": "",
+  "frequency": "once_per_id",
+  "expiresAt": ""
+}

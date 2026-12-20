@@ -14,8 +14,12 @@
                 -> { "ok": true, "action": "created"|"updated", "link": "assets/news/newsX.html",
                      "published": "yyyy-MM-dd HH:mm", "commitSha": "…" }
                 or { "ok": false, "error": "…" }
+     popup   : { "action": "announcement", "passcode": "…", "announcement": { enabled, type, title, message,
+                  buttonText, buttonLink, frequency, expiresAt } }
+                -> { "ok": true, "commitSha": "…", "published": "yyyy-MM-dd HH:mm" (optional "id") }
+                The server writes assets/data/announcement.json (the public site and the preview read it).
    ========================================================================== */
-const ENDPOINT_URL = 'https://script.google.com/macros/s/AKfycbzu2WYP79Frh3OFl2NV3_vWegsh8SWbMbW2k03X5EqMAOKVBTjVDIIedPEXjlX1PcKm/exec';
+const ENDPOINT_URL = 'PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE';
 
 (function () {
   'use strict';
@@ -513,14 +517,15 @@ const ENDPOINT_URL = 'https://script.google.com/macros/s/AKfycbzu2WYP79Frh3OFl2N
   /* =====================================================================
      Banner
      ===================================================================== */
-  function showBanner(kind, title, text, rows) {
-    el.banner.innerHTML =
+  function showBanner(kind, title, text, rows, box) {
+    box = box || el.banner;
+    box.innerHTML =
       '<div class="banner banner--' + kind + '" role="' + (kind === 'error' ? 'alert' : 'status') + '">' +
       '<button class="banner__x" type="button" aria-label="Dismiss">×</button>' +
       '<div class="banner__title">' + esc(title) + '</div>' + (text ? '<div>' + (text.startsWith('<') ? text : esc(text)) + '</div>' : '') +
       (rows ? '<div class="banner__row">' + rows + '</div>' : '') + '</div>';
-    qs('.banner__x', el.banner).addEventListener('click', () => { el.banner.innerHTML = ''; });
-    el.banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    qs('.banner__x', box).addEventListener('click', () => { box.innerHTML = ''; });
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   /* =====================================================================
@@ -544,14 +549,26 @@ const ENDPOINT_URL = 'https://script.google.com/macros/s/AKfycbzu2WYP79Frh3OFl2N
       return;
     }
     const m = model();
-    el.confirmText.innerHTML =
+    const confirmHtml =
       '<p><strong>' + esc(m.title) + '</strong></p><p>' + esc(m.date) + '</p>' +
       '<p>' + (m.link ? 'This will <strong>replace</strong> <code>' + esc(m.link) + '</code>.' : 'This will create a <strong>new article</strong> and add it to the news list.') +
       ' It is saved to the website’s GitHub repository and goes live as soon as the site updates.</p>';
-    el.confirmDlg.showModal();
+    askConfirm('Publish this article?', confirmHtml, 'Publish now').then((ok) => { if (ok) publish(); });
   });
-  $('confirm-cancel').addEventListener('click', () => el.confirmDlg.close());
-  $('confirm-ok').addEventListener('click', () => { el.confirmDlg.close(); publish(); });
+
+  /** One confirm dialog for every "are you sure?": resolves true on OK, false on Cancel / Esc. */
+  let confirmResolve = null;
+  function askConfirm(title, html, okLabel) {
+    $('confirm-title').textContent = title;
+    el.confirmText.innerHTML = html;
+    $('confirm-ok').textContent = okLabel || 'OK';
+    el.confirmDlg.showModal();
+    return new Promise((res) => { confirmResolve = res; });
+  }
+  function settleConfirm(v) { if (confirmResolve) { const r = confirmResolve; confirmResolve = null; r(v); } }
+  $('confirm-cancel').addEventListener('click', () => { el.confirmDlg.close(); settleConfirm(false); });
+  $('confirm-ok').addEventListener('click', () => { el.confirmDlg.close(); settleConfirm(true); });
+  el.confirmDlg.addEventListener('close', () => settleConfirm(false));
 
   async function publish() {
     setBusy(true);
@@ -662,9 +679,279 @@ const ENDPOINT_URL = 'https://script.google.com/macros/s/AKfycbzu2WYP79Frh3OFl2N
     renderImages();
     renderChecks();
     startPreview();
+    initTabs();
     if (restored) {
       el.draftState.textContent = 'Draft restored';
       showBanner('info', 'Your previous draft was restored', 'It was kept in this browser. Use “New article” to start fresh.');
+    }
+  }
+
+  /* =====================================================================
+     TABS  ·  News Publisher | Announcement Popup
+     ===================================================================== */
+  const tabBtn = { news: $('tab-news'), announce: $('tab-announce') };
+  const tabPanel = { news: $('panel-news'), announce: $('panel-announce') };
+
+  function setTab(name, focus) {
+    if (!tabPanel[name]) name = 'news';
+    Object.keys(tabBtn).forEach((k) => {
+      const on = k === name;
+      tabBtn[k].setAttribute('aria-selected', String(on));
+      tabBtn[k].tabIndex = on ? 0 : -1;
+      tabPanel[k].hidden = !on;
+    });
+    if (focus) tabBtn[name].focus();
+    try { history.replaceState(null, '', name === 'announce' ? '#announcement' : location.pathname + location.search); } catch (e) {}
+    if (name === 'announce') annOpenTab(); else schedulePreview();
+  }
+  let tabsReady = false;
+  function initTabs() {
+    if (!tabsReady) {
+      tabsReady = true;
+      Object.keys(tabBtn).forEach((k) => tabBtn[k].addEventListener('click', () => setTab(k)));
+      $('tabs').addEventListener('keydown', (e) => {
+        const keys = Object.keys(tabBtn), i = keys.indexOf(Object.keys(tabBtn).find((k) => tabBtn[k] === document.activeElement));
+        if (i < 0) return;
+        let n = null;
+        if (e.key === 'ArrowRight') n = (i + 1) % keys.length;
+        else if (e.key === 'ArrowLeft') n = (i + keys.length - 1) % keys.length;
+        else if (e.key === 'Home') n = 0;
+        else if (e.key === 'End') n = keys.length - 1;
+        if (n !== null) { e.preventDefault(); setTab(keys[n], true); }
+      });
+    }
+    setTab(location.hash === '#announcement' ? 'announce' : 'news');
+  }
+
+  /* =====================================================================
+     ANNOUNCEMENT POPUP MANAGER
+     ===================================================================== */
+  const A = {
+    enabled: $('a-enabled'), enabledText: $('a-enabled-text'), title: $('a-title'), titleCount: $('a-title-count'),
+    message: $('a-message'), msgCount: $('a-msg-count'), btnText: $('a-btn-text'), btnLink: $('a-btn-link'),
+    freq: $('a-frequency'), freqHint: $('a-freq-hint'), expires: $('a-expires'), expClear: $('a-exp-clear'),
+    save: $('ann-save'), saveLabel: $('ann-save-label'), checks: $('ann-checks'), banner: $('ann-banner'),
+    live: $('ann-live'), liveText: $('ann-live-text'), reload: $('ann-reload'),
+    stage: $('ann-stage'), frame: $('ann-frame'), canvas: $('ann-canvas'), device: $('ann-device'), replay: $('ann-replay'), note: $('ann-prev-note'),
+  };
+  const ANN_TYPE_NAMES = ['Advisory', 'Event', 'Urgent', 'Notice'];
+  const FREQS = ['once_per_id', 'once_per_session', 'always'];
+  const FREQ_HINT = {
+    once_per_id: 'Each visitor sees it one time. Saving a new announcement shows it again to everyone.',
+    once_per_session: 'Visitors see it once per visit: again after they close the browser tab and come back.',
+    always: 'It appears on every page load. Best kept for short, urgent notices.',
+  };
+  let annBound = false, annDirty = false, annLive = null, annCtrl = null, annSaving = false, annTimer;
+
+  const annTypeValue = () => (qs('input[name="a-type"]:checked') || {}).value || 'Advisory';
+
+  function annModel() {
+    return {
+      enabled: A.enabled.checked,
+      type: annTypeValue(),
+      title: A.title.value.trim(),
+      message: A.message.value.trim(),
+      buttonText: A.btnText.value.trim(),
+      buttonLink: A.btnLink.value.trim(),
+      frequency: A.freq.value,
+      expiresAt: A.expires.value,
+    };
+  }
+
+  function annFill(a) {
+    a = a || {};
+    A.enabled.checked = a.enabled === true;
+    const t = ANN_TYPE_NAMES.find((x) => x.toLowerCase() === String(a.type || '').toLowerCase()) || 'Advisory';
+    qsa('input[name="a-type"]').forEach((r) => { r.checked = r.value === t; });
+    A.title.value = String(a.title || '');
+    A.message.value = String(a.message || '');
+    A.btnText.value = String(a.buttonText || '');
+    A.btnLink.value = String(a.buttonLink || '');
+    A.freq.value = FREQS.includes(a.frequency) ? a.frequency : 'once_per_id';
+    A.expires.value = /^\d{4}-\d{2}-\d{2}$/.test(String(a.expiresAt || '')) ? a.expiresAt : '';
+  }
+
+  function annUi() {
+    A.titleCount.textContent = A.title.value.length;
+    A.msgCount.textContent = A.message.value.length;
+    A.enabledText.textContent = A.enabled.checked ? 'On. Visitors will see it' + (A.expires.value ? ' until ' + A.expires.value + '.' : '.') : 'Off. Visitors will not see it.';
+    A.freqHint.textContent = FREQ_HINT[A.freq.value] || '';
+  }
+
+  const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
+
+  function annShowLive(extra) {
+    if (!annLive || !annLive.found) {
+      A.live.dataset.state = 'none';
+      A.liveText.textContent = annLive && annLive.error ? 'Could not read the live settings, so the form starts blank.' : 'No announcement has been published yet. The popup is off.';
+      return;
+    }
+    const a = annLive.data, live = S.announcement.isLive(a);
+    const expired = a.enabled === true && !live && (a.title || a.message);
+    A.live.dataset.state = live ? 'on' : expired ? 'expired' : 'off';
+    let t = live ? 'Live now: ' + (a.type || 'Notice') + ' “' + (a.title || '') + '”' + (a.expiresAt ? ', until ' + a.expiresAt : '') + '.'
+      : expired ? 'Expired on ' + a.expiresAt + '. Visitors no longer see it.' : 'The popup is switched off on the website.';
+    const when = a.updatedAt || a.published;
+    if (when) t += ' Last saved ' + when + '.';
+    A.liveText.textContent = t + (extra ? ' ' + extra : '');
+  }
+
+  async function annFetchLive() {
+    try {
+      const r = await fetch(ROOT + 'assets/data/announcement.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return { found: false };
+      const j = await r.json();
+      return { found: true, data: j && typeof j === 'object' ? j : {} };
+    } catch (e) { return { found: false, error: true }; }
+  }
+
+  async function annLoad(force) {
+    annLive = await annFetchLive();
+    if (force || !annDirty) { annFill(annLive.found ? annLive.data : {}); annDirty = false; }
+    annShowLive(annDirty ? 'You have unsaved changes (use “Reload live settings” to discard them).' : '');
+    annUi(); annChecks(); annPreview();
+  }
+
+  /** Sizes the virtual screen (700px desktop / 390px phone) and scales it to fit the column. */
+  function annFit() {
+    const phone = A.frame.dataset.device === 'phone';
+    const cw = phone ? 390 : 700, ch = phone ? 640 : 470;
+    const avail = A.frame.parentElement.clientWidth;
+    if (!avail) return;
+    const k = Math.min(1, avail / cw);
+    A.canvas.style.width = cw + 'px';
+    A.canvas.style.height = ch + 'px';
+    A.canvas.style.transform = 'scale(' + k + ')';
+    A.frame.style.width = Math.round(cw * k) + 2 + 'px';
+    A.frame.style.height = Math.round(ch * k) + 2 + 'px';
+  }
+
+  function annOpenTab() {
+    if (!annBound) {
+      annBound = true;
+      if ('ResizeObserver' in window) new ResizeObserver(annFit).observe(A.frame.parentElement);
+      window.addEventListener('resize', annFit);
+      [A.enabled, A.title, A.message, A.btnText, A.btnLink, A.freq, A.expires].forEach((f) => { f.addEventListener('input', annEdited); f.addEventListener('change', annEdited); });
+      qsa('input[name="a-type"]').forEach((r) => r.addEventListener('change', annEdited));
+      A.expClear.addEventListener('click', () => { A.expires.value = ''; annEdited(); });
+      A.reload.addEventListener('click', () => annLoad(true));
+      A.replay.addEventListener('click', annPreview);
+      A.device.addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-device]');
+        if (!b) return;
+        A.frame.dataset.device = b.dataset.device;
+        qsa('button', A.device).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        annFit();
+        annPreview();
+      });
+      A.save.addEventListener('click', annSave);
+    }
+    annFit();
+    annLoad(false);
+  }
+
+  function annEdited() {
+    annDirty = true;
+    annUi();
+    annChecks();
+    clearTimeout(annTimer);
+    annTimer = setTimeout(annPreview, 200);
+  }
+
+  /** The preview uses the very same popup code as the public site, so what you see is what visitors get. */
+  function annPreview() {
+    if (annCtrl) { annCtrl.destroy(); annCtrl = null; }
+    const m = annModel();
+    const shown = Object.assign({}, m, {
+      enabled: true,
+      title: m.title || 'Your title appears here',
+      message: m.message || 'Your message appears here. You can use **bold**, _italic_ and [links](https://example.com).',
+    });
+    annCtrl = S.announcement.open(shown, { container: A.stage, preview: true });
+    A.note.textContent = m.enabled ? '' : 'The popup is switched off, so visitors will not see this yet.';
+  }
+
+  function validLink(v) {
+    if (/\s/.test(v)) return false;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(v)) return /^(https?|mailto|tel):/i.test(v);
+    return true;
+  }
+
+  function annChecks() {
+    const m = annModel(), list = [];
+    const add = (ok, good, bad, field) => list.push({ ok, text: ok ? good : bad, field });
+    if (m.enabled) {
+      add(!!m.title, 'Title added', 'Add a title', A.title);
+      add(!!m.message, 'Message added', 'Add a message', A.message);
+    } else list.push({ ok: true, text: 'Popup is switched off. Visitors will see nothing.' });
+    if (m.buttonText || m.buttonLink) {
+      add(!!(m.buttonText && m.buttonLink), 'Button text and link added', 'A button needs both text and a link', m.buttonText ? A.btnLink : A.btnText);
+      if (m.buttonLink) add(validLink(m.buttonLink), 'Button link looks valid', 'Button link must start with https://, mailto: or tel:, or be a page on the site such as documents.html', A.btnLink);
+    } else list.push({ ok: true, text: 'No button' });
+    if (m.expiresAt) {
+      const past = m.expiresAt < todayValue();
+      add(!(past && m.enabled), 'Shows until ' + m.expiresAt, 'The last day is already past, so the popup would never show', A.expires);
+    } else list.push({ ok: true, text: 'No end date (stays until you switch it off)' });
+    add(endpointReady(), 'Publishing server connected', 'Paste your Web App URL into ENDPOINT_URL in js/admin.js', null);
+    A.checks.innerHTML = list.map((c) => '<li class="' + (c.ok ? 'is-ok' : 'is-bad') + '">' + esc(c.text) + '</li>').join('');
+    [A.title, A.message, A.btnText, A.btnLink, A.expires].forEach((f) => f.removeAttribute('aria-invalid'));
+    return list;
+  }
+
+  async function annSave() {
+    if (annSaving) return;
+    const list = annChecks();
+    const bad = list.find((c) => !c.ok);
+    if (bad) {
+      if (bad.field) bad.field.setAttribute('aria-invalid', 'true');
+      showBanner('error', 'Almost there', bad.text + '.', null, A.banner);
+      if (bad.field) bad.field.focus({ preventScroll: true });
+      return;
+    }
+    const m = annModel();
+    const ok = await askConfirm(
+      m.enabled ? 'Save and show this popup?' : 'Switch the popup off?',
+      m.enabled
+        ? '<p><strong>' + esc(m.type) + ': ' + esc(m.title) + '</strong></p><p>Visitors will see it ' + esc(FREQ_HINT[m.frequency].charAt(0).toLowerCase() + FREQ_HINT[m.frequency].slice(1)) + (m.expiresAt ? ' It stops showing after ' + esc(m.expiresAt) + '.' : '') + '</p><p>It is saved to the website’s GitHub repository.</p>'
+        : '<p>The settings are saved and the popup is hidden from everyone.</p>',
+      m.enabled ? 'Save announcement' : 'Save');
+    if (!ok) return;
+
+    annSaving = true;
+    A.save.disabled = true; A.save.classList.add('is-busy'); A.saveLabel.textContent = 'Saving…';
+    A.banner.innerHTML = '';
+    try {
+      const res = await callServer({
+        action: 'announcement',
+        passcode: getPass(),
+        announcement: {
+          enabled: m.enabled, type: m.type, title: m.title, message: m.message,
+          buttonText: m.buttonText, buttonLink: m.buttonLink, frequency: m.frequency, expiresAt: m.expiresAt,
+        },
+      }, 60000);
+
+      if (res && res.ok) {
+        const sha = String(res.commitSha || ''), when = res.published || res.updatedAt || res.timestamp || stamp();
+        annDirty = false;
+        annLive = { found: true, data: Object.assign({}, m, { id: res.id, updatedAt: when }) };
+        annShowLive('Saved just now. Visitors see the change once the website finishes updating.');
+        showBanner('ok', m.enabled ? 'Announcement saved and switched on' : 'Announcement saved and switched off',
+          'It can take a minute or two for the live site to refresh.',
+          '<span>File: <code>assets/data/announcement.json</code></span>' +
+          (sha ? '<span>Commit: <code title="' + esc(sha) + '">' + esc(sha.slice(0, 7)) + '</code> <button type="button" class="linkish" data-copy="' + esc(sha) + '">Copy</button></span>' : '') +
+          '<span>Time: ' + esc(when) + '</span>', A.banner);
+        const cp = qs('[data-copy]', A.banner);
+        if (cp) cp.addEventListener('click', () => { navigator.clipboard && navigator.clipboard.writeText(cp.dataset.copy); cp.textContent = 'Copied'; });
+      } else {
+        const msg = (res && res.error) || 'The server did not accept the announcement.';
+        showBanner('error', 'Not saved', msg + ' Your changes are still here, nothing was lost.', null, A.banner);
+        if (/passcode|unauthori|forbidden/i.test(msg)) lock('Your session was not accepted. Enter the passcode again. Your changes are kept.');
+      }
+    } catch (err) {
+      showBanner('error', 'Not saved', err.message + ' Your changes are still here, nothing was lost.', null, A.banner);
+    } finally {
+      annSaving = false;
+      A.save.disabled = false; A.save.classList.remove('is-busy'); A.saveLabel.textContent = 'Save Announcement';
     }
   }
 

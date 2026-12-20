@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>News Publisher · Project GLASS</title>
+  <title>Publisher Dashboard · Project GLASS</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,700;0,800;0,900;1,500;1,800&display=swap" rel="stylesheet">
@@ -21,8 +21,8 @@
     <section class="gate" id="gate" aria-labelledby="gate-title">
       <div class="gate__card">
         <span class="gate__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
-        <h1 class="gate__title" id="gate-title">news publisher</h1>
-        <p class="gate__text">Enter the passcode to write and publish updates for the SSLG website.</p>
+        <h1 class="gate__title" id="gate-title">publisher dashboard</h1>
+        <p class="gate__text">Enter the passcode to publish news and manage the announcement popup for the SSLG website.</p>
         <form id="gate-form" novalidate>
           <div class="form-field">
             <label for="passcode">Passcode</label>
@@ -40,15 +40,29 @@
 
         <div class="studio__top">
           <div>
-            <h1 class="page-title studio__title">news publisher</h1>
-            <p class="page-lede">Write an update, preview it exactly as readers will see it, then publish.</p>
+            <h1 class="page-title studio__title">publisher dashboard</h1>
+            <p class="page-lede">Manage what appears on the Project GLASS website.</p>
           </div>
           <div class="studio__actions">
-            <span class="chip" id="draft-state" aria-live="polite">Draft not saved yet</span>
-            <button class="btn-ghost" id="new-btn" type="button">New article</button>
             <button class="btn-ghost" id="lock-btn" type="button">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Lock
             </button>
+          </div>
+        </div>
+
+        <div class="tabs" id="tabs" role="tablist" aria-label="Dashboard sections">
+          <button class="tab" id="tab-news" role="tab" type="button" aria-selected="true" aria-controls="panel-news">News Publisher</button>
+          <button class="tab" id="tab-announce" role="tab" type="button" aria-selected="false" aria-controls="panel-announce" tabindex="-1">Announcement Popup</button>
+        </div>
+
+        <!-- ================= TAB 1 · NEWS PUBLISHER ================= -->
+        <div id="panel-news" role="tabpanel" aria-labelledby="tab-news">
+
+        <div class="panel-bar">
+          <p class="panel-bar__lede">Write an update, preview it exactly as readers will see it, then publish.</p>
+          <div class="studio__actions">
+            <span class="chip" id="draft-state" aria-live="polite">Draft not saved yet</span>
+            <button class="btn-ghost" id="new-btn" type="button">New article</button>
           </div>
         </div>
 
@@ -141,6 +155,128 @@
             </button>
           </div>
         </div>
+
+        </div><!-- /panel-news -->
+
+        <!-- ================= TAB 2 · ANNOUNCEMENT POPUP ================= -->
+        <div id="panel-announce" role="tabpanel" aria-labelledby="tab-announce" hidden>
+
+          <div class="panel-bar">
+            <p class="panel-bar__lede">Show visitors a popup for advisories, events and urgent notices. It appears when someone opens any page of the website.</p>
+          </div>
+
+          <div id="ann-banner" aria-live="polite"></div>
+
+          <div class="annadmin">
+            <div class="annadmin__form">
+
+              <div class="block">
+                <h2 class="block__title"><span class="block__n">1</span>Popup</h2>
+
+                <div class="live" id="ann-live" data-state="none" aria-live="polite">
+                  <span class="live__dot" aria-hidden="true"></span>
+                  <span id="ann-live-text">Checking the live website…</span>
+                  <button type="button" class="linkish" id="ann-reload">Reload live settings</button>
+                </div>
+
+                <label class="switch" for="a-enabled">
+                  <input type="checkbox" id="a-enabled" role="switch">
+                  <span class="switch__track" aria-hidden="true"></span>
+                  <span class="switch__text"><b>Show popup on the website</b><span id="a-enabled-text">Off. Visitors will not see it.</span></span>
+                </label>
+
+                <fieldset class="types" id="a-types">
+                  <legend>Type</legend>
+                  <label class="type-opt type-opt--advisory"><input type="radio" name="a-type" value="Advisory" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8v.01"/></svg>Advisory</span></label>
+                  <label class="type-opt type-opt--event"><input type="radio" name="a-type" value="Event"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="1.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Event</span></label>
+                  <label class="type-opt type-opt--urgent"><input type="radio" name="a-type" value="Urgent"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9.5 16.5h-19z"/><path d="M12 10v4"/><path d="M12 17v.01"/></svg>Urgent</span></label>
+                  <label class="type-opt type-opt--notice"><input type="radio" name="a-type" value="Notice"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg>Notice</span></label>
+                </fieldset>
+
+                <div class="fields">
+                  <div class="form-field">
+                    <label for="a-title">Title <span class="form-count" id="a-title-count">0</span></label>
+                    <input class="input" id="a-title" type="text" maxlength="90" placeholder="Short and clear" autocomplete="off">
+                  </div>
+                  <div class="form-field">
+                    <label for="a-message">Message <span class="form-count" id="a-msg-count">0</span></label>
+                    <textarea class="input textarea" id="a-message" rows="5" maxlength="700" placeholder="What do learners need to know?"></textarea>
+                    <p class="form-hint">Plain text, or simple Markdown: <code>**bold**</code>, <code>_italic_</code>, <code>[link text](https://…)</code>, lists starting with <code>-</code>. A blank line starts a new paragraph.</p>
+                  </div>
+                  <div class="fields fields--two">
+                    <div class="form-field">
+                      <label for="a-btn-text">Button text <span class="form-opt">optional</span></label>
+                      <input class="input" id="a-btn-text" type="text" maxlength="40" placeholder="Read more" autocomplete="off">
+                    </div>
+                    <div class="form-field">
+                      <label for="a-btn-link">Button link <span class="form-opt">optional</span></label>
+                      <input class="input" id="a-btn-link" type="text" placeholder="https://… or documents.html" autocomplete="off" spellcheck="false">
+                    </div>
+                  </div>
+                  <p class="form-hint">A button needs both text and a link. Pages on the site can be written without the address, for example <code>documents.html</code> or <code>assets/news/newsC.html</code>.</p>
+                </div>
+              </div>
+
+              <div class="block">
+                <h2 class="block__title"><span class="block__n">2</span>When it shows</h2>
+                <div class="fields fields--two">
+                  <div class="form-field">
+                    <label for="a-frequency">How often</label>
+                    <select class="input" id="a-frequency">
+                      <option value="once_per_id">Once per announcement</option>
+                      <option value="once_per_session">Once per visit</option>
+                      <option value="always">Every page load</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label for="a-expires">Last day to show <span class="form-opt">optional</span></label>
+                    <div class="date-row">
+                      <input class="input" id="a-expires" type="date">
+                      <button type="button" class="btn-ghost" id="a-exp-clear">Clear</button>
+                    </div>
+                  </div>
+                </div>
+                <p class="form-hint" id="a-freq-hint"></p>
+              </div>
+
+            </div>
+
+            <div class="annadmin__side">
+              <div class="annprev">
+                <div class="annprev__bar">
+                  <span class="pane__label">Live preview</span>
+                  <div class="annprev__actions">
+                    <div class="seg seg--small" id="ann-device" role="group" aria-label="Preview size">
+                      <button type="button" data-device="desktop" aria-pressed="true">Desktop</button>
+                      <button type="button" data-device="phone" aria-pressed="false">Phone</button>
+                    </div>
+                    <button type="button" class="btn-ghost btn-ghost--small" id="ann-replay">Show again</button>
+                  </div>
+                </div>
+                <p class="annprev__note" id="ann-prev-note"></p>
+                <div class="annprev__wrap">
+                  <div class="annprev__frame" id="ann-frame" data-device="desktop">
+                    <div class="annprev__canvas" id="ann-canvas">
+                      <div class="annprev__page" aria-hidden="true"><div class="annprev__top"></div><div class="annprev__nav"></div><div class="annprev__lines"><i></i><i></i><i></i><i></i></div></div>
+                      <div class="annprev__stage" id="ann-stage"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="annprev__save">
+                <h2 class="block__title"><span class="block__n">3</span>Save</h2>
+                <div class="publish">
+                  <ul class="checks" id="ann-checks" aria-label="Before saving"></ul>
+                  <button class="btn btn--lg publish__btn" id="ann-save" type="button">
+                    <span id="ann-save-label">Save Announcement</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div><!-- /panel-announce -->
 
       </div>
     </section>

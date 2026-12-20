@@ -431,10 +431,205 @@
   };
 
   /* ------------------------------------------------------------------
+     6. ANNOUNCEMENT POPUP
+        Visitors: shown on page load from assets/data/announcement.json (written by /admin/).
+        Admin:    the same renderer draws the preview, so the preview is exactly what visitors see.
+        All text is escaped before it touches the page; the message allows only a small, safe
+        subset of Markdown (bold, italic, code, links, lists, line breaks).
+     ------------------------------------------------------------------ */
+  const ANN_KEY = 'glass-announcement-dismissed';
+  const ANN_TYPES = {
+    advisory: { label: 'Advisory', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8v.01"/>' },
+    event: { label: 'Event', icon: '<rect x="4" y="5" width="16" height="15" rx="1.5"/><path d="M4 10h16M9 3v4M15 3v4"/>' },
+    urgent: { label: 'Urgent', icon: '<path d="M12 3l9.5 16.5h-19z"/><path d="M12 10v4"/><path d="M12 17v.01"/>' },
+    notice: { label: 'Notice', icon: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>' },
+  };
+
+  function safeHref(u) {
+    u = String(u || '').trim();
+    if (!u) return '#';
+    if (/^(https?:|mailto:|tel:)/i.test(u)) return u;
+    if (/^(#|\/|\.{1,2}\/)/.test(u)) return u;
+    return /^[a-z][a-z0-9+.-]*:/i.test(u) ? '#' : u; // relative page names are fine, unknown schemes are not
+  }
+  /** Site-relative links (documents.html, assets/news/newsC.html) work from any folder. */
+  function resolveHref(u) {
+    u = safeHref(u);
+    if (/^([a-z][a-z0-9+.-]*:|\/|#)/i.test(u)) return u;
+    return ROOT + u.replace(/^\.\//, '');
+  }
+
+  function annInline(t) {
+    const keep = [];
+    const k = (h) => { keep.push(h); return '\u0000' + (keep.length - 1) + '\u0000'; };
+    const emph = (x) => x
+      .replace(/\*\*([^\s*][\s\S]*?[^\s*]|[^\s*])\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[^\w])__([^\s_][\s\S]*?[^\s_]|[^\s_])__(?!\w)/g, '$1<strong>$2</strong>')
+      .replace(/\*([^\s*][\s\S]*?[^\s*]|[^\s*])\*/g, '<em>$1</em>')
+      .replace(/(^|[^\w])_([^\s_][\s\S]*?[^\s_]|[^\s_])_(?!\w)/g, '$1<em>$2</em>');
+    const link = (href, label) => {
+      const h = resolveHref(href);
+      return '<a href="' + esc(h) + '"' + (/^https?:/i.test(h) ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + label + '</a>';
+    };
+    let x = String(t);
+    x = x.replace(/`([^`]+)`/g, (m, c) => k('<code>' + esc(c) + '</code>'));
+    x = x.replace(/\[([^\]]+)\]\(\s*([^)\s]+)\s*\)/g, (m, label, u) => k(link(u, emph(esc(label)))));
+    x = x.replace(/(^|[\s(])(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)\]])/g, (m, pre, u) => pre + k(link(u, esc(u))));
+    x = emph(esc(x));
+    for (let g = 0; g < 5 && /\u0000\d+\u0000/.test(x); g++) x = x.replace(/\u0000(\d+)\u0000/g, (m, n) => keep[n]);
+    return x;
+  }
+
+  function annRich(text) {
+    const blocks = String(text || '').replace(/\r\n?/g, '\n').trim().split(/\n{2,}/).filter(Boolean);
+    return blocks.map((b) => {
+      const lines = b.split('\n');
+      if (lines.every((l) => /^\s*[-*+]\s+/.test(l))) return '<ul>' + lines.map((l) => '<li>' + annInline(l.replace(/^\s*[-*+]\s+/, '')) + '</li>').join('') + '</ul>';
+      if (lines.every((l) => /^\s*\d+[.)]\s+/.test(l))) return '<ol>' + lines.map((l) => '<li>' + annInline(l.replace(/^\s*\d+[.)]\s+/, '')) + '</li>').join('') + '</ol>';
+      return '<p>' + lines.map(annInline).join('<br>') + '</p>';
+    }).join('');
+  }
+
+  const annType = (t) => { const k = String(t || '').toLowerCase(); return ANN_TYPES[k] ? k : 'notice'; };
+  function annToday() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  /** Live = switched on AND not past its expiry day (today <= expiresAt). */
+  function annIsLive(a) {
+    if (!a || typeof a !== 'object' || a.enabled !== true) return false;
+    if (!String(a.title || '').trim() && !String(a.message || '').trim()) return false;
+    const exp = String(a.expiresAt || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(exp) && annToday() > exp) return false;
+    return true;
+  }
+  /** The id comes from the server; if it is missing, one is made from the content so edits still re-show. */
+  function annId(a) {
+    if (a && a.id != null && String(a.id) !== '') return String(a.id);
+    const str = [a.type, a.title, a.message, a.buttonText, a.buttonLink].map((v) => String(v || '')).join('\u0001');
+    let h = 5381;
+    for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+    return 'c' + (h >>> 0).toString(36);
+  }
+  const annFreq = (a) => (['always', 'once_per_session', 'once_per_id'].includes(a.frequency) ? a.frequency : 'once_per_id');
+  const annStore = (a) => (annFreq(a) === 'once_per_session' ? 'session' : annFreq(a) === 'once_per_id' ? 'local' : null);
+  function annDismissed(a) {
+    const which = annStore(a);
+    if (!which) return false;
+    try { return (which === 'session' ? sessionStorage : localStorage).getItem(ANN_KEY) === annId(a); } catch (e) { return false; }
+  }
+  function annRemember(a) {
+    const which = annStore(a);
+    if (!which) return;
+    try { (which === 'session' ? sessionStorage : localStorage).setItem(ANN_KEY, annId(a)); } catch (e) {}
+  }
+
+  /**
+   * open(announcement, { container, preview, onClose })
+   * Draws the popup. In preview mode it sits inside `container` and never navigates or stores anything.
+   * Returns { close(), destroy(), el }.
+   */
+  function annOpen(a, opts) {
+    opts = opts || {};
+    const type = annType(a.type), T = ANN_TYPES[type];
+    const host = opts.container || document.body;
+    const uid = 'ann-' + Math.random().toString(36).slice(2, 8);
+    const btnText = String(a.buttonText || '').trim(), btnLink = String(a.buttonLink || '').trim();
+    const cta = btnText && btnLink ? resolveHref(btnLink) : '';
+    const title = String(a.title || '').trim();
+    const returnFocus = document.activeElement;
+
+    const root = document.createElement('div');
+    root.className = 'ann ann--' + type + (opts.preview ? ' ann--preview' : '');
+    root.setAttribute('role', type === 'urgent' ? 'alertdialog' : 'dialog');
+    root.setAttribute('aria-modal', 'true');
+    root.setAttribute('aria-labelledby', uid + '-t');
+    root.innerHTML =
+      '<div class="ann__backdrop" data-ann-close></div>' +
+      '<div class="ann__frame"><div class="ann__card" tabindex="-1">' +
+        '<button type="button" class="ann__close" data-ann-close aria-label="Close announcement"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+        '<div class="ann__body">' +
+          '<span class="ann__badge"><svg viewBox="0 0 24 24" aria-hidden="true">' + T.icon + '</svg>' + esc(T.label) + '</span>' +
+          (title ? '<h2 class="ann__title" id="' + uid + '-t">' + esc(title) + '</h2>' : '<h2 class="sr-only" id="' + uid + '-t">' + esc(T.label) + '</h2>') +
+          (String(a.message || '').trim() ? '<div class="ann__msg">' + annRich(a.message) + '</div>' : '') +
+          '<div class="ann__act">' +
+            (cta ? '<a class="btn btn--lg ann__cta" href="' + esc(cta) + '"' + (/^https?:/i.test(cta) ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + esc(btnText) + '</a>' : '') +
+            '<button type="button" class="ann__later" data-ann-close>' + (cta ? 'Close' : 'Got it') + '</button>' +
+          '</div>' +
+        '</div>' +
+      '</div></div>';
+
+    let done = false;
+    const card = root.querySelector('.ann__card');
+    const focusables = () => Array.from(root.querySelectorAll('a[href], button:not([disabled])')).filter((n) => n.offsetParent !== null);
+
+    function onKey(e) {
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key !== 'Tab') return;
+      const f = focusables();
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === card)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+    function teardown() {
+      done = true;
+      (opts.preview ? root : document).removeEventListener('keydown', onKey);
+      root.remove();
+    }
+    function close() {
+      if (done) return;
+      done = true;
+      root.classList.add('is-closing');
+      const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setTimeout(() => {
+        teardown();
+        if (!opts.preview && returnFocus && returnFocus.focus) { try { returnFocus.focus({ preventScroll: true }); } catch (e) {} }
+        if (opts.onClose) opts.onClose();
+      }, calm ? 0 : 180);
+    }
+
+    root.addEventListener('click', (e) => {
+      const link = e.target.closest('a.ann__cta, .ann__msg a');
+      if (link && opts.preview) { e.preventDefault(); return; }       // preview never navigates
+      if (e.target.closest('[data-ann-close]')) { close(); return; }
+      if (link && link.classList.contains('ann__cta')) close();          // call to action counts as dismissed
+    });
+    (opts.preview ? root : document).addEventListener('keydown', onKey);
+    host.appendChild(root);
+    if (opts.preview) root.tabIndex = -1;
+    else card.focus({ preventScroll: true });
+
+    return { el: root, close, destroy: () => { if (!done) teardown(); } };
+  }
+
+  function annWhenReady(fn) {
+    let tries = 0;
+    (function wait() {
+      const l = document.getElementById('loader');
+      if (!l || l.dataset.done || tries++ > 25) return setTimeout(fn, 500);
+      setTimeout(wait, 300);
+    })();
+  }
+
+  async function initAnnouncement() {
+    try {
+      if (document.body.dataset.page === 'admin') return;                 // never on the admin dashboard
+      if (window.top !== window.self) return;                             // never inside previews / frames
+      const res = await fetch(ROOT + 'assets/data/announcement.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-cache' });
+      if (!res.ok) return;                                                // no file yet: nothing to show
+      const a = await res.json();
+      if (!annIsLive(a) || annDismissed(a)) return;
+      annWhenReady(() => annOpen(a, { onClose: () => annRemember(a) }));
+    } catch (e) { /* offline, no file or bad JSON: the site simply carries on */ }
+  }
+
+  /* ------------------------------------------------------------------
      Boot
      ------------------------------------------------------------------ */
   function boot() {
     initChrome();
+    initAnnouncement();
     // Safety net: never leave visitors staring at the circle.
     setTimeout(() => loader.hide(), SETTINGS.TIMEOUT_MS + 3000);
   }
@@ -446,7 +641,7 @@
   else boot();
 
   window.SSLG = {
-    SETTINGS, NAV, ROOT, DEMO, placeholder, useSamples, fetchSheet, getConfig, loader, state,
+    SETTINGS, NAV, ROOT, DEMO, announcement: { open: annOpen, isLive: annIsLive, id: annId, today: annToday, types: ANN_TYPES }, placeholder, useSamples, fetchSheet, getConfig, loader, state,
     qs, qsa, esc, safeUrl, imageUrl, driveId, parseDate, formatDate, truthy, pick, isPublished,
   };
 })();
