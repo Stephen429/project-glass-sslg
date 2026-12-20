@@ -19,7 +19,7 @@
                 -> { "ok": true, "commitSha": "…", "published": "yyyy-MM-dd HH:mm" (optional "id") }
                 The server writes assets/data/announcement.json (the public site and the preview read it).
    ========================================================================== */
-const ENDPOINT_URL = 'PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE';
+const ENDPOINT_URL = 'https://script.google.com/macros/s/AKfycbzu2WYP79Frh3OFl2NV3_vWegsh8SWbMbW2k03X5EqMAOKVBTjVDIIedPEXjlX1PcKm/exec';
 
 (function () {
   'use strict';
