@@ -62,8 +62,27 @@
     const cfg = await getConfig();
     const text = cfg.get('hero_text', '');
     if (text) qs('#hero-text').textContent = text;
-    const img = imageUrl(cfg.get('hero_image', ''));
-    if (img) qs('.hero').style.setProperty('--hero-image', 'url("' + img.replace(/"/g, '%22') + '")');
+    // Background photo: a real <img>, so paths from the sheet (assets/hero.jpg) resolve against the PAGE
+    // and a broken link just hides it. A Google Drive link is requested at 1600px wide instead of full size.
+    const bg = qs('#hero-bg');
+    const raw = cfg.get('hero_image', '');
+    const id = driveId(raw);
+    const src = id ? 'https://lh3.googleusercontent.com/d/' + id + '=w1600' : imageUrl(raw);
+    if (bg && src) {
+      bg.hidden = false;
+      bg.referrerPolicy = 'no-referrer';
+      bg.onerror = () => { bg.hidden = true; };
+      bg.src = src;
+    }
+    // keep the loading circle up until the photo is in, so it never pops in afterwards
+    if (bg && !bg.hidden) {
+      await new Promise((done) => {
+        if (bg.complete) return done();
+        bg.addEventListener('load', done, { once: true });
+        bg.addEventListener('error', done, { once: true });
+        setTimeout(done, 2500);
+      });
+    }
   }
 
   /* ---------- 2. Latest updates ---------- */

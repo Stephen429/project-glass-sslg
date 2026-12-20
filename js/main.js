@@ -359,6 +359,11 @@
   }
 
   /** Swaps in the header wordmark / seal and footer logos when the sheet provides images. */
+  // Resolves when the chrome is fully dressed (settings applied AND header/footer images loaded).
+  // The loading screen waits for it, so visitors never see the plain text header flip to the image one.
+  let brandingResolve;
+  const brandingReady = new Promise((res) => { brandingResolve = res; });
+
   function applyBranding(cfg) {
     const brand = qs('.brand');
     if (brand) {
@@ -396,6 +401,12 @@
         slot.hidden = false;
       }
     }
+
+    // wait for every header / footer image that is still downloading (loaded or failed both count)
+    const waits = qsa('.brand__logo, .brand__wordmark, .footer__logos img')
+      .filter((img) => !img.complete)
+      .map((img) => new Promise((res) => { img.addEventListener('load', res, { once: true }); img.addEventListener('error', res, { once: true }); }));
+    return Promise.all(waits);
   }
 
   function initChrome() {
@@ -408,11 +419,11 @@
     if (DEMO) document.body.insertAdjacentHTML('beforeend', '<div class="demo-flag">Placeholder preview</div>');
 
     // CONFIG can override the school year, footer line, header image and footer logos
-    getConfig().then((cfg) => {
-      applyBranding(cfg);
+    brandingResolve(getConfig().then((cfg) => {
       qsa('[data-school-year]').forEach((el) => { el.textContent = cfg.get('school_year', SETTINGS.DEFAULT_SCHOOL_YEAR); });
       qsa('[data-footer-tagline]').forEach((el) => { el.textContent = cfg.get('footer_tagline', FOOTER_TAGLINE); });
-    });
+      return applyBranding(cfg);
+    }).catch(() => {}));
   }
 
   /* ------------------------------------------------------------------
@@ -425,8 +436,9 @@
       const el = this.el || qs('#loader');
       if (!el || el.dataset.done) return;
       el.dataset.done = '1';
-      el.classList.add('is-hidden');
-      setTimeout(() => el.remove(), 500);
+      const reveal = () => { el.classList.add('is-hidden'); setTimeout(() => el.remove(), 500); };
+      // never reveal a half-dressed header: wait for settings + header images (but never longer than 2.5 s)
+      Promise.race([brandingReady, new Promise((r) => setTimeout(r, 2500))]).then(reveal, reveal);
     },
   };
 
@@ -627,9 +639,25 @@
   /* ------------------------------------------------------------------
      Boot
      ------------------------------------------------------------------ */
+  /** Pages with no page script of their own (articles, admin) manage their loading screen here. */
+  function ensureLoader() {
+    if (document.getElementById('loader')) return;
+    const l = document.createElement('div');
+    l.id = 'loader';
+    l.className = 'loader';
+    l.setAttribute('role', 'status');
+    l.setAttribute('aria-live', 'polite');
+    l.innerHTML = '<span class="loader__ring" aria-hidden="true"></span><span class="loader__text">Loading</span>';
+    document.body.prepend(l);
+  }
+
   function boot() {
+    // exported news articles (including older ones made before the loader existed) and /admin/ hide it themselves
+    const auto = document.body.dataset.loader === 'auto' || document.body.dataset.page === 'news';
+    if (auto) ensureLoader();
     initChrome();
     initAnnouncement();
+    if (auto) brandingReady.then(() => loader.hide());
     // Safety net: never leave visitors staring at the circle.
     setTimeout(() => loader.hide(), SETTINGS.TIMEOUT_MS + 3000);
   }

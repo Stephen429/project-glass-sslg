@@ -9,9 +9,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,700;0,800;0,900;1,500;1,800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/main.css">
+  <noscript><style>#loader{display:none}</style></noscript>
 </head>
 
-<body data-page="admin" data-root="../">
+<body data-page="admin" data-root="../" data-loader="auto">
+
+  <div id="loader" class="loader" role="status" aria-live="polite">
+    <span class="loader__ring" aria-hidden="true"></span>
+    <span class="loader__text">Loading</span>
+  </div>
 
   <div id="site-header"></div>
 
