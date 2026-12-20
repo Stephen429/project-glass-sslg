@@ -1,6 +1,6 @@
 {
-  "enabled": true,
-  "id": "1797755213519",
+  "enabled": false,
+  "id": "1797784213140",
   "type": "Notice",
   "title": "Test Announcement!",
   "message": "Welcome to the **test website** of the Project GLASS!",
@@ -8,5 +8,5 @@
   "buttonLink": "",
   "frequency": "once_per_id",
   "expiresAt": "",
-  "updatedAt": "2026-12-20 16:26"
+  "updatedAt": "2026-12-21 00:30"
 }
