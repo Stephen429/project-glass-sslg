@@ -12,6 +12,7 @@
    CONFIG keys read here (all optional):
      school_year       text in the nav bar
      header_image      wordmark photo; when set it REPLACES the two lines of header text
+     header_image_mobile  optional narrower/compact version used on phones (default: header_image)
      header_logo       the round seal beside it (default: assets/logo-sslg.png)
      footer_logo       logo in the footer; when set, a slot is made for it and the text moves right
      footer_logo_2     a second footer logo
@@ -228,6 +229,7 @@
   const svgUri = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   const placeholder = {
     wordmark: () => svgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 64"><rect width="560" height="64" rx="6" fill="#dbe7f7"/><text x="280" y="39" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="20" fill="#3b6fb6">HEADER IMAGE PLACEHOLDER</text></svg>'),
+    wordmarkMobile: () => svgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 64"><rect width="300" height="64" rx="6" fill="#dbe7f7"/><text x="150" y="39" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#3b6fb6">MOBILE HEADER IMAGE</text></svg>'),
     logo: () => svgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><circle cx="48" cy="48" r="44" fill="#dbe7f7" stroke="#8fb0de" stroke-width="3" stroke-dasharray="6 5"/><text x="48" y="54" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="16" fill="#3b6fb6">LOGO</text></svg>'),
     photo: () => svgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 150" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f8fe8"/><stop offset="1" stop-color="#1a56c4"/></linearGradient></defs><rect width="120" height="150" fill="url(#g)"/><circle cx="60" cy="58" r="22" fill="#fff" fill-opacity=".85"/><path d="M16 150c0-30 20-48 44-48s44 18 44 48z" fill="#fff" fill-opacity=".85"/></svg>'),
     shot: () => svgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 456 230" preserveAspectRatio="xMidYMid slice"><rect width="456" height="230" fill="#808080"/><g fill="none" stroke="#cfcfcf" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><rect x="188" y="78" width="80" height="62" rx="6"/><circle cx="212" cy="98" r="7"/><path d="M192 136l24-24 18 16 12-10 20 18"/></g></svg>'),
@@ -268,9 +270,15 @@
       '<div class="brand-bar"><div class="brand-bar__inner">' +
         '<a class="brand" href="' + ROOT + 'index.html" aria-label="LDVTS Supreme Secondary Learner Government, home">' +
           '<img class="brand__logo" src="' + ROOT + 'assets/logo-sslg.png" alt="" onerror="this.remove()">' +
-          '<span class="brand__text">' +
+          // full one-line text for tablets/desktops
+          '<span class="brand__text brand__text--desktop">' +
             '<span class="brand__school">Lydia D. Villangca Trade School</span>' +
             '<span class="brand__name">Supreme Secondary Learner Government</span>' +
+          '</span>' +
+          // compact stacked text for phones (separate container so it always fits)
+          '<span class="brand__text brand__text--mobile">' +
+            '<span class="brand__school">Lydia D. Villangca Trade School</span>' +
+            '<span class="brand__name">Supreme Secondary<br>Learner Government</span>' +
           '</span>' +
         '</a>' +
       '</div></div>' +
@@ -363,16 +371,20 @@
         seal.src = sealSrc;
       }
       // wordmark photo replaces the two text lines
-      const wordSrc = DEMO ? placeholder.wordmark() : imageUrl(cfg.get('header_image', ''));
-      const text = qs('.brand__text', brand);
-      if (wordSrc && text) {
+      // header_image      -> tablets/desktops;  header_image_mobile -> phones (falls back to header_image)
+      const wordDesktop = DEMO ? placeholder.wordmark() : imageUrl(cfg.get('header_image', ''));
+      const wordMobile = DEMO ? placeholder.wordmarkMobile() : (imageUrl(cfg.get('header_image_mobile', '')) || wordDesktop);
+      const swap = (text, src, cls) => {
+        if (!src || !text) return;
         const img = new Image();
-        img.className = 'brand__wordmark';
+        img.className = 'brand__wordmark ' + cls;
         img.alt = 'Lydia D. Villangca Trade School Supreme Secondary Learner Government';
         img.onerror = () => img.replaceWith(text); // image failed: put the text back
-        img.src = wordSrc;
+        img.src = src;
         text.replaceWith(img);
-      }
+      };
+      swap(qs('.brand__text--desktop', brand), wordDesktop, 'brand__wordmark--desktop');
+      swap(qs('.brand__text--mobile', brand), wordMobile, 'brand__wordmark--mobile');
     }
 
     const slot = qs('.footer__logos');

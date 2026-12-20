@@ -67,6 +67,56 @@
   }
 
   /* ---------- 2. Latest updates ---------- */
+
+  /**
+   * On phones the updates are a swipeable row. It moves to the next update by itself every
+   * 5 seconds (loops back to the first), pauses while the visitor touches it, when the tab is hidden
+   * or the row is off-screen, and does nothing for people who asked for reduced motion.
+   */
+  const AUTO_MS = 5000;
+  const PAUSE_AFTER_TOUCH_MS = 9000;
+  let newsTimer = null;
+
+  function initNewsCarousel(list) {
+    clearInterval(newsTimer);
+    const dotsBox = qs('#news-dots');
+    const cards = Array.from(list.children).filter((li) => li.tagName === 'LI' && !li.classList.contains('state'));
+    dotsBox.innerHTML = '';
+    if (cards.length < 2) return;
+
+    const phone = window.matchMedia('(max-width: 899px)');
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const snapPad = () => parseFloat(getComputedStyle(list).scrollPaddingLeft) || 0;
+    const leftOf = (card) => list.scrollLeft + card.getBoundingClientRect().left - list.getBoundingClientRect().left - snapPad();
+    const current = () => {
+      let best = 0, d = Infinity;
+      cards.forEach((c, i) => { const x = Math.abs(leftOf(c) - list.scrollLeft); if (x < d) { d = x; best = i; } });
+      return best;
+    };
+    const go = (i) => list.scrollTo({ left: leftOf(cards[i]), behavior: calm.matches ? 'auto' : 'smooth' });
+
+    // dots
+    dotsBox.innerHTML = cards.map((_, i) => '<button type="button" aria-label="Show update ' + (i + 1) + '"></button>').join('');
+    const dots = Array.from(dotsBox.children);
+    const mark = () => { const n = current(); dots.forEach((d, i) => (i === n ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current'))); };
+    let raf = 0;
+    list.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(mark); }, { passive: true });
+    dots.forEach((d, i) => d.addEventListener('click', () => { pausedUntil = Date.now() + PAUSE_AFTER_TOUCH_MS; go(i); }));
+    mark();
+
+    // auto-advance
+    let pausedUntil = 0;
+    let visible = true;
+    const pause = () => { pausedUntil = Date.now() + PAUSE_AFTER_TOUCH_MS; };
+    ['touchstart', 'pointerdown', 'wheel', 'keydown', 'focusin'].forEach((t) => list.addEventListener(t, pause, { passive: true }));
+    if ('IntersectionObserver' in window) new IntersectionObserver((e) => { visible = e[0].isIntersecting; }, { threshold: 0.3 }).observe(list);
+
+    newsTimer = setInterval(() => {
+      if (!phone.matches || calm.matches || document.hidden || !visible || Date.now() < pausedUntil) return;
+      go((current() + 1) % cards.length);
+    }, AUTO_MS);
+  }
+
   async function renderNews() {
     const box = qs('#updates-list');
     const cfg = await getConfig();
@@ -104,6 +154,8 @@
           : '<li><article class="news">' + inner + '</article></li>';
       })
       .join('');
+
+    initNewsCarousel(box);
   }
 
   /* ---------- 3. Official documents ---------- */
