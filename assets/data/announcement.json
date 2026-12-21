@@ -1,12 +1,12 @@
 {
-  "enabled": false,
-  "id": "1797784213140",
+  "enabled": true,
+  "id": "1797823825141",
   "type": "Notice",
-  "title": "Test Announcement!",
-  "message": "Welcome to the **test website** of the Project GLASS!",
+  "title": "A Much Clearer Window Into Student Leadership.",
+  "message": "Welcome to the _newly redesigned_ Project GLASS portal for **School Year 2026–2027**!\n\nRebuilt to be faster, cleaner, and easier to access anytime and anywhere, this platform strengthens accountability and puts transparency directly in the hands of every Lydian.",
   "buttonText": "",
   "buttonLink": "",
   "frequency": "once_per_id",
-  "expiresAt": "",
-  "updatedAt": "2026-12-21 00:30"
+  "expiresAt": "2027-01-02",
+  "updatedAt": "2026-12-21 11:30"
 }
